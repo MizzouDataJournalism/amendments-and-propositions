@@ -1,1 +1,1 @@
-# amendments-and-propositions
+# Amendments and propositions in Boone County, MO
