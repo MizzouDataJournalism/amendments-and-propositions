@@ -1,0 +1,1988 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+```{r}
+library(tidyverse)
+library(readxl)
+library(janitor)
+```
+
+```{r}
+dt26 <- read_csv("data/original_2026.csv")
+dt24 <- read_csv("data/original_2024.csv")
+dt22 <- read_csv("data/original_2022.csv")
+dt20 <- read_excel("data/original_2020.xlsx")
+dt18 <- read_csv("data/extracted_2018.csv")
+dt16 <- read_csv("data/extracted_2016.csv")
+dt14 <- read_csv("data/extracted_2014.csv")
+dt12 <- read_csv("data/extracted_2012.csv")
+dt10 <- read_csv("data/extracted_2010.csv")
+dt08 <- read_csv("data/extracted_2008.csv")
+dt06 <- read_csv("data/extracted_2006.csv")
+```
+
+
+2026 data 
+```{r}
+dt26 <- dt26 |>
+  # removing middle row that's always NON
+  filter(`For State Auditor...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt26) <- paste(colnames(dt26), as.character(unlist(dt26[1, ])), sep = "_")
+
+dt26 <- dt26[-1, ]
+
+dt26
+```
+
+```{r}
+dt26 <- dt26 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters))
+  
+
+dt26 <- dt26 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+dt26
+```
+
+
+
+```{r}
+# how many ballots cast total
+
+dt26 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_blank_ballots_cast)
+
+# 6, which is very wrong
+
+# official pdf says: 67,527
+
+total_26 <- 67527
+
+# I can delete ballots cast since it's wrong 
+
+dt26 <- dt26 |> select(-ballots_cast_blank_ballots_cast)
+
+# how many federal state ballots cast?
+
+# based on the pdf: https://www.boonemo.gov/clerk/webpublish/elections/results/20261103pgn.pdf
+
+# 0, which makes everything easy
+
+
+
+# are there write in totals?
+
+dt26 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other funky columns?
+
+colnames(dt26)
+
+dt26 |> select(x70_na) |> 
+  filter(!is.na(x70_na))  # all empty
+
+dt26 <- dt26 |> select(-x70_na)
+
+dt26
+
+```
+
+
+2026 data summaries
+```{r}
+race_prefixes <- c(
+  state_auditor = "for_state_auditor_", 
+  us_representative = "for_u_s_representative_district_", 
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_4 = "for_circuit_judge_circuit_13_division_4_", 
+  assoc_circuit_judge_div_5 = "for_associate_circuit_judge_circuit_13_division_5_", 
+  assoc_circuit_judge_div_9 = "for_associate_circuit_judge_circuit_13_division_9_",
+  assoc_circuit_judge_div_10 = "for_associate_circuit_judge_circuit_13_division_10_",
+  assoc_circuit_judge_div_11 = "for_associate_circuit_judge_circuit_13_division_11_",
+  presiding_commissioner_boone = "for_presiding_commissioner_", 
+  county_auditor_boone = "for_county_auditor_",
+  clerk_ct_court_boone = "for_circuit_clerk_", 
+  county_clerk_boone = "for_county_clerk_",
+  collector_revenue_boone = "for_collector_of_revenue_",
+  prosecuting_attorney_boone = "for_prosecuting_attorney_",
+  recorder_deeds_boone = "for_recorder_of_deeds_",
+  scomo_wilson = "for_the_missouri_supreme_court_paul_c_wilson_",
+  mo_appeals_ct_white_hardwick = "for_the_missouri_court_of_appeals_western_district_lisa_white_hardwick_",
+  const_amend_3 = "constitutional_amendment_no_3_",
+  const_amend_6 = "constitutional_amendment_no_6_",
+  const_amend_7 = "constitutional_amendment_no_7_",
+  const_amend_8 = "constitutional_amendment_no_8_",
+  mo_prop_a = "proposition_a_", 
+  boone_prop_l = "proposition_l_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt26 <- dt26 |>
+  rename(precinct = precinct_name_na) |> 
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = precinct) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+
+Getting pct
+
+```{r}
+# since federal is 0, no need to make new total columns 
+
+
+ready_26 <- dt26 |> 
+  mutate(across(!precinct, ~ .x * 100 / total_26, .names = "pct_{.col}")) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2026, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+
+
+
+2024 data
+```{r}
+dt24 <- dt24 |> clean_names() |> 
+  # removing middle row that's always NON
+  filter(for_president_and_vice_president_6 != "NON")
+```
+
+```{r}
+# combining the first two rows (both headers)
+colnames(dt24) <- paste(colnames(dt24), as.character(unlist(dt24[1, ])), sep = "_")
+
+dt24 <- dt24[-1, ]
+```
+
+```{r}
+dt24 <- dt24 |> 
+  # won't be needing these columns
+  select(-c(county_number_NA, precinct_code_NA)) |> 
+  # clean names again to fix the second header row addition
+  clean_names()
+```
+
+```{r}
+# How many absentee interstate ballots cast
+
+absentee_interstate24 <- pull(dt24 |> 
+                                filter(precinct_name_na == "ABSENTEE INTERSTATE") |>
+                                mutate(ballots_cast_total = as.numeric(ballots_cast_total_ballots_cast), .after = precinct_name_na) |> 
+                                select(ballots_cast_total))
+
+# how many ballots cast total
+
+total_ballots24 <- pull(dt24 |> 
+  filter(precinct_name_na == "COUNTY TOTALS") |> 
+  mutate(ballots_cast_total = as.numeric(ballots_cast_total_ballots_cast), 
+         .after = precinct_name_na) |> 
+    select(ballots_cast_total))
+
+absentee_interstate24*100/total_ballots24
+
+# in 2024, interstate absentee ballots made up 0.003% of all ballots cast
+
+
+# how many federal state ballots cast?
+
+federal24 <- pull(dt24 |> 
+                    filter(precinct_name_na == "FEDERAL STATE") |> 
+                    mutate(ballots_cast_total = as.numeric(ballots_cast_total_ballots_cast), .after = precinct_name_na) |>
+                    select(ballots_cast_total))
+
+federal24*100/total_ballots24
+
+# federal state ballots made up 0.006% of all ballots cast
+
+(federal24 + absentee_interstate24)*100/total_ballots24
+
+# together federal and interstate absentee made up 0.01% of all ballots cast
+
+```
+
+2024 data cleaning
+```{r}
+colnames(dt24)
+
+dt24 <- dt24 |> 
+  rename(precinct = precinct_name_na) |> 
+  mutate(across(-c(precinct), ~ parse_number(as.character(.x)))) |> 
+  rename(registered_voters = registered_voters_total_voters, 
+         ballots_cast_total = ballots_cast_total_ballots_cast) |> 
+  mutate(president_vp = rowSums(pick(starts_with("for_president_and_vice_president_")),
+                                na.rm = TRUE), .after = ballots_cast_total) |>
+  select(-starts_with("for_president_and_vice_president_")) |> 
+  mutate(us_senator = rowSums(pick(starts_with("for_u_s_senator_")), 
+                              na.rm = TRUE), .after = president_vp) |> 
+  select(-starts_with("for_u_s_senator_")) |> 
+  mutate(governor = rowSums(pick(starts_with("for_governor_")), 
+                            na.rm = TRUE), .after = us_senator) |> 
+  select(-starts_with("for_governor_")) |>
+  mutate(lieutenant_gov = rowSums(pick(starts_with("for_lieutenant_governor_")), 
+                                  na.rm = TRUE), .after = governor) |> 
+  select(-starts_with("for_lieutenant_governor_")) |> 
+  mutate(secretary_state = rowSums(pick(starts_with("for_secretary_of_state_")), 
+                                   na.rm = TRUE), .after = lieutenant_gov) |> 
+  select(-starts_with("for_secretary_of_state_")) |> 
+  mutate(state_treasurer = rowSums(pick(starts_with("for_state_treasurer_")), 
+                                   na.rm = TRUE), .after = secretary_state) |> 
+  select(-starts_with("for_state_treasurer_")) |> 
+  mutate(attorney_general = rowSums(pick(starts_with("for_attorney_general_")), 
+                                    na.rm = TRUE), .after = state_treasurer) |> 
+  select(-starts_with("for_attorney_general_")) |> 
+  mutate(us_representative = rowSums(pick(starts_with("for_u_s_representative_district_")), 
+                                    na.rm = TRUE), .after = attorney_general) |> 
+  select(-starts_with("for_u_s_representative_district_")) |> 
+  mutate(state_senator = rowSums(pick(starts_with("for_state_senator_district_19_")), 
+                                    na.rm = TRUE), .after = us_representative) |> 
+  select(-starts_with("for_state_senator_district_19_")) |> 
+  mutate(state_representative = rowSums(pick(starts_with("for_state_representative_district_")), 
+                                    na.rm = TRUE), .after = state_senator) |> 
+  select(-starts_with("for_state_representative_district_")) |> 
+  mutate(circuit_judge_div_1 = rowSums(pick(starts_with("for_circuit_judge_circuit_13_division_1_")), 
+                                    na.rm = TRUE), .after = state_representative) |> 
+  select(-starts_with("for_circuit_judge_circuit_13_division_1_")) |> 
+  mutate(circuit_judge_div_3 = rowSums(pick(starts_with("for_circuit_judge_circuit_13_division_3_")), 
+                                    na.rm = TRUE), .after = circuit_judge_div_1) |> 
+  select(-starts_with("for_circuit_judge_circuit_13_division_3_")) |> 
+  mutate(scomo_broniec = rowSums(pick(starts_with("missouri_supreme_court_judge_kelly_c_broniec_")), 
+                                    na.rm = TRUE), .after = circuit_judge_div_3) |> 
+  select(-starts_with("missouri_supreme_court_judge_kelly_c_broniec_")) |> 
+  mutate(scomo_gooch = rowSums(pick(starts_with("missouri_supreme_court_judge_ginger_k_gooch_")), 
+                                    na.rm = TRUE), .after = scomo_broniec) |> 
+  select(-starts_with("missouri_supreme_court_judge_ginger_k_gooch_")) |> 
+  mutate(mo_appeals_ct_martin = rowSums(pick(starts_with("missouri_court_of_appeals_judge_cynthia_lynette_martin_")), 
+                                        na.rm = TRUE), .after = scomo_gooch) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_cynthia_lynette_martin_")) |> 
+  mutate(mo_appeals_ct_sutton = rowSums(pick(starts_with("missouri_court_of_appeals_judge_janet_l_sutton_")), 
+                                        na.rm = TRUE), .after = mo_appeals_ct_martin) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_janet_l_sutton_")) |> 
+  mutate(mo_appeals_ct_witt = rowSums(pick(starts_with("missouri_court_of_appeals_judge_gary_d_witt_")), 
+                                        na.rm = TRUE), .after = mo_appeals_ct_sutton) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_gary_d_witt_")) |> 
+  mutate(associate_commissioner = rowSums(pick(starts_with("for_associate_commissioner_district_")), 
+                                        na.rm = TRUE), .after = mo_appeals_ct_witt) |> 
+  select(-starts_with("for_associate_commissioner_district_")) |> 
+  mutate(sheriff = rowSums(pick(starts_with("for_sheriff_")), 
+                                        na.rm = TRUE), .after = associate_commissioner) |>
+  select(-starts_with("for_sheriff_")) |>
+  mutate(assessor = rowSums(pick(starts_with("for_assessor_")), 
+                                        na.rm = TRUE), .after = sheriff) |>
+  select(-starts_with("for_assessor_")) |> 
+  mutate(county_treasurer = rowSums(pick(starts_with("for_county_treasurer_")), 
+                                        na.rm = TRUE), .after = assessor) |>
+  select(-starts_with("for_county_treasurer_")) |> 
+  mutate(public_admin = rowSums(pick(starts_with("for_public_administrator_")), 
+                                        na.rm = TRUE), .after = county_treasurer) |>
+  select(-starts_with("for_public_administrator_")) |> 
+  mutate(clerk_ct_court = rowSums(pick(starts_with("for_clerk_of_the_circuit_court_")), 
+                                        na.rm = TRUE), .after = public_admin) |>
+  select(-starts_with("for_clerk_of_the_circuit_court_")) |> 
+  mutate(const_amend_2 = rowSums(pick(starts_with("constitutional_amendment_no_2_")), 
+                                        na.rm = TRUE), .after = clerk_ct_court) |>
+  select(-starts_with("constitutional_amendment_no_2_")) |> 
+  mutate(const_amend_3 = rowSums(pick(starts_with("constitutional_amendment_no_3_")), 
+                                        na.rm = TRUE), .after = const_amend_2) |>
+  select(-starts_with("constitutional_amendment_no_3_")) |> 
+  mutate(const_amend_5 = rowSums(pick(starts_with("constitutional_amendment_no_5_")), 
+                                        na.rm = TRUE), .after = const_amend_3) |>
+  select(-starts_with("constitutional_amendment_no_5_")) |> 
+  mutate(const_amend_6 = rowSums(pick(starts_with("constitutional_amendment_no_6_")), 
+                                        na.rm = TRUE), .after = const_amend_5) |>
+  select(-starts_with("constitutional_amendment_no_6_")) |> 
+  mutate(const_amend_7 = rowSums(pick(starts_with("constitutional_amendment_no_7_")), 
+                                        na.rm = TRUE), .after = const_amend_6) |>
+  select(-starts_with("constitutional_amendment_no_7_")) |> 
+  mutate(state_mo_prop_a = rowSums(pick(starts_with("state_of_missouri_proposition_a_")), 
+                                        na.rm = TRUE), .after = const_amend_7) |>
+  select(-starts_with("state_of_missouri_proposition_a_")) |> 
+  select(-starts_with("hallsville_proposition_u_"))
+  
+```
+
+Adding extra total columns
+```{r}
+dt24 <- dt24 |> filter(precinct == "COUNTY TOTALS") |> 
+  mutate(ballots_not_federal = ballots_cast_total - federal24, 
+         .after = ballots_cast_total) |> 
+  mutate(ballots_not_interstate = ballots_cast_total - absentee_interstate24, 
+         .after = ballots_not_federal) |> 
+  mutate(ballots_not_federal_not_interstate = ballots_cast_total - absentee_interstate24 - federal24, .after = ballots_not_interstate)
+```
+
+
+Finding pct
+```{r}
+dt24 <- dt24 |> mutate(pct_president_vp = president_vp*100/ballots_cast_total, 
+               pct_us_senator = us_senator*100/ballots_not_interstate, 
+               pct_governor = governor*100/ballots_not_interstate, 
+               pct_lieutenant_gov = lieutenant_gov*100/ballots_not_interstate, 
+               pct_secretary_state = secretary_state*100/ballots_not_interstate, 
+               pct_state_treasurer = state_treasurer*100/ballots_not_interstate, 
+               pct_attorney_general = attorney_general*100/ballots_not_interstate,
+               pct_us_representative = us_representative*100/ballots_not_interstate,
+               pct_state_senator = state_senator*100/ballots_not_interstate, 
+               pct_state_representative = state_representative*100/ballots_not_interstate,
+               pct_circuit_judge_div_1 = circuit_judge_div_1*100/ballots_not_federal_not_interstate, 
+               pct_circuit_judge_div_3 = circuit_judge_div_3*100/ballots_not_federal_not_interstate,
+               pct_scomo_broniec = scomo_broniec*100/ballots_not_interstate, 
+               pct_scomo_gooch = scomo_gooch*100/ballots_not_interstate,
+               pct_mo_appeals_ct_martin = mo_appeals_ct_martin*100/ballots_not_federal_not_interstate,
+               pct_mo_appeals_ct_sutton = mo_appeals_ct_sutton*100/ballots_not_federal_not_interstate, 
+               pct_mo_appeals_ct_witt = mo_appeals_ct_witt*100/ballots_not_federal_not_interstate,
+               pct_associate_commissioner = associate_commissioner*100/ballots_not_federal_not_interstate, 
+               pct_sheriff = sheriff*100/ballots_not_federal_not_interstate, 
+               pct_assessor = assessor*100/ballots_not_federal_not_interstate, 
+               pct_county_treasurer = county_treasurer*100/ballots_not_federal_not_interstate, 
+               pct_public_admin = public_admin*100/ballots_not_federal_not_interstate,
+               pct_clerk_ct_court = clerk_ct_court*100/ballots_not_federal_not_interstate,
+               pct_const_amend_2 = const_amend_2*100/ballots_not_interstate, 
+               pct_const_amend_3 = const_amend_3*100/ballots_not_interstate,
+               pct_const_amend_5 = const_amend_5*100/ballots_not_interstate, 
+               pct_const_amend_6 = const_amend_6*100/ballots_not_interstate,
+               pct_const_amend_7 = const_amend_7*100/ballots_not_interstate,
+               pct_state_mo_prop_a = state_mo_prop_a*100/ballots_not_interstate)
+
+ready_24 <- dt24 |> select(starts_with("pct_")) |> 
+  mutate(year = 2024, .before=pct_president_vp) |> 
+  pivot_longer(cols = c(-year), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  arrange(desc(pct))
+
+ready_24
+
+```
+
+
+
+
+
+2022 data
+```{r}
+dt22 <- dt22 |> 
+  # removing middle row that's always NON
+  filter(`For U.S. Senator STATE OF MISSOURI...7` != "NON")
+```
+
+```{r}
+# combining the first two rows (both headers)
+colnames(dt22) <- paste(colnames(dt22), as.character(unlist(dt22[1, ])), sep = "_")
+
+dt22 <- dt22[-1, ]
+```
+
+```{r}
+dt22 <- dt22 |> 
+  # won't be needing these columns
+  select(-c(`COUNTY NUMBER_NA`, `PRECINCT CODE_NA`)) |> 
+  # clean names again to fix the second header row addition
+  clean_names()
+```
+
+```{r}
+# how many ballots cast total
+
+total_ballots22 <- pull(dt22 |> 
+  filter(precinct_name_na == "COUNTY TOTALS") |> 
+  mutate(ballots_cast_total = as.numeric(ballots_cast_total_ballots_cast), 
+         .after = precinct_name_na) |> 
+    select(ballots_cast_total))
+
+# how many federal state ballots cast?
+
+federal22 <- pull(dt22 |> 
+                    filter(precinct_name_na == "FEDERAL / STATE") |> 
+                    mutate(ballots_cast_total = as.numeric(ballots_cast_total_ballots_cast), .after = precinct_name_na) |>
+                    select(ballots_cast_total))
+
+federal22*100/total_ballots22
+
+# federal state ballots made up 0% of all ballots cast
+
+```
+
+2022 data summaries
+
+```{r}
+dt22 <- dt22 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  rename(precinct = precinct_name_na) |> 
+  mutate(across(-c(precinct), ~ parse_number(as.character(.x)))) |> 
+  rename(registered_voters = registered_voters_total_voters, 
+         ballots_cast_total = ballots_cast_total_ballots_cast) |> 
+  mutate(us_senator = rowSums(pick(starts_with("for_u_s_senator_state_of_missouri_")), 
+                              na.rm = TRUE), .after = ballots_cast_total) |> 
+  select(-starts_with("for_u_s_senator_state_of_missouri_")) |> 
+  mutate(state_auditor = rowSums(pick(starts_with("for_state_auditor_state_of_missouri_")), 
+                              na.rm = TRUE), .after = us_senator) |> 
+  select(-starts_with("for_state_auditor_state_of_missouri_")) |> 
+  mutate(us_representative = rowSums(pick(starts_with("for_u_s_representative_district_")), 
+                              na.rm = TRUE), .after = state_auditor) |> 
+  select(-starts_with("for_u_s_representative_district_")) |> 
+  mutate(state_representative = rowSums(pick(starts_with("for_state_representative_district_")), 
+                                    na.rm = TRUE), .after = us_representative) |> 
+  select(-starts_with("for_state_representative_district_")) |> 
+  mutate(circuit_judge_div_2 = rowSums(pick(starts_with("for_circuit_judge_circuit_13_division_2_")), 
+                                    na.rm = TRUE), .after = state_representative) |> 
+  select(-starts_with("for_circuit_judge_circuit_13_division_2_")) |> 
+  mutate(assoc_circuit_judge_div_5 = rowSums(pick(starts_with("for_associate_circuit_judge_circuit_13_division_5_")), 
+                                             na.rm=TRUE), .after = circuit_judge_div_2) |>
+  select(-starts_with("for_associate_circuit_judge_circuit_13_division_5_")) |> 
+  mutate(assoc_circuit_judge_div_9 = rowSums(pick(starts_with("for_associate_circuit_judge_circuit_13_division_9_")), 
+                                             na.rm=TRUE), 
+         .after = assoc_circuit_judge_div_5) |>
+  select(-starts_with("for_associate_circuit_judge_circuit_13_division_9_")) |> 
+  mutate(assoc_circuit_judge_div_10 = rowSums(pick(starts_with("for_associate_circuit_judge_circuit_13_division_10_")), 
+                                             na.rm=TRUE), 
+         .after = assoc_circuit_judge_div_9) |>
+  select(-starts_with("for_associate_circuit_judge_circuit_13_division_10_")) |> 
+  mutate(assoc_circuit_judge_div_11 = rowSums(pick(starts_with("for_associate_circuit_judge_circuit_13_division_11_")), 
+                                             na.rm=TRUE), 
+         .after = assoc_circuit_judge_div_10) |>
+  select(-starts_with("for_associate_circuit_judge_circuit_13_division_11_")) |> 
+  mutate(presiding_commissioner_boone = rowSums(pick(starts_with("for_presiding_commissioner_boone_county_")), na.rm=TRUE), 
+         .after = assoc_circuit_judge_div_11) |>
+  select(-starts_with("for_presiding_commissioner_boone_county_")) |> 
+  mutate(county_clerk_boone = rowSums(pick(starts_with("for_county_clerk_boone_county_")),
+                                      na.rm=TRUE), 
+         .after = presiding_commissioner_boone) |>
+  select(-starts_with("for_county_clerk_boone_county_")) |> 
+  mutate(clerk_ct_court_boone = rowSums(pick(starts_with("for_clerk_of_the_circuit_court_boone_county_")), 
+                                        na.rm = TRUE), .after = county_clerk_boone) |>
+  select(-starts_with("for_clerk_of_the_circuit_court_boone_county_")) |> 
+  mutate(recorder_deeds_boone = rowSums(pick(starts_with("for_recorder_of_deeds_boone_county_")), 
+                                        na.rm = TRUE), .after = clerk_ct_court_boone) |>
+  select(-starts_with("for_recorder_of_deeds_boone_county_")) |> 
+  mutate(prosecuting_attorney_boone = rowSums(pick(starts_with("for_prosecuting_attorney_boone_county_")), 
+                                        na.rm = TRUE), .after = recorder_deeds_boone) |>
+  select(-starts_with("for_prosecuting_attorney_boone_county_")) |> 
+  mutate(county_auditor_boone = rowSums(pick(starts_with("for_county_auditor_boone_county_")), na.rm = TRUE), 
+         .after = prosecuting_attorney_boone) |>
+  select(-starts_with("for_county_auditor_boone_county_")) |>
+  mutate(collector_revenue_boone = rowSums(pick(starts_with("collector_of_revenue_boone_county_")), na.rm = TRUE), 
+         .after = county_auditor_boone) |>
+  select(-starts_with("collector_of_revenue_boone_county_")) |> 
+  mutate(county_treasurer_boone = rowSums(pick(starts_with("for_county_treasurer_boone_county_")), na.rm = TRUE), 
+         .after = collector_revenue_boone) |>
+  select(-starts_with("for_county_treasurer_boone_county_")) |> 
+  mutate(scomo_fischer = rowSums(pick(starts_with("missouri_supreme_court_judge_zel_m_fischer_state_of_missouri_")), na.rm = TRUE), 
+         .after = county_treasurer_boone) |>
+  select(-starts_with("missouri_supreme_court_judge_zel_m_fischer_state_of_missouri_")) |>
+  mutate(scomo_ransom = rowSums(pick(starts_with("missouri_supreme_court_judge_robin_ransom_state_of_missouri_")), na.rm = TRUE), .after = scomo_fischer) |> 
+  select(-starts_with("missouri_supreme_court_judge_robin_ransom_state_of_missouri_")) |>
+  mutate(mo_appeals_ct_ahuja = rowSums(pick(starts_with("missouri_court_of_appeals_judge_alok_ahuja_western_district_")), na.rm = TRUE), .after = scomo_ransom) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_alok_ahuja_western_district_")) |> 
+  mutate(mo_appeals_ct_mitchell = rowSums(pick(starts_with("missouri_court_of_appeals_judge_karen_king_mitchell_western_district_")), na.rm = TRUE), .after = mo_appeals_ct_ahuja) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_karen_king_mitchell_western_district_")) |> 
+  mutate(mo_appeals_ct_pfeiffer= rowSums(pick(starts_with("missouri_court_of_appeals_judge_mark_d_pfeiffer_western_district_")), na.rm = TRUE), .after = mo_appeals_ct_mitchell) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_mark_d_pfeiffer_western_district_")) |> 
+  mutate(mo_appeals_ct_thomson= rowSums(pick(starts_with("missouri_court_of_appeals_judge_doug_thomson_western_district_")), na.rm = TRUE), .after = mo_appeals_ct_pfeiffer) |> 
+  select(-starts_with("missouri_court_of_appeals_judge_doug_thomson_western_district_")) |> 
+  mutate(const_amend_1= rowSums(pick(starts_with("constitutional_amendment_no_1_state_of_missouri_")), 
+                                na.rm = TRUE), .after = mo_appeals_ct_thomson) |> 
+  select(-starts_with("constitutional_amendment_no_1_state_of_missouri_")) |> 
+  mutate(const_amend_3 = rowSums(pick(starts_with("constitutional_amendment_no_3_state_of_missouri_")), 
+                                        na.rm = TRUE), .after = const_amend_1) |>
+  select(-starts_with("constitutional_amendment_no_3_state_of_missouri_")) |>
+  mutate(const_amend_4 = rowSums(pick(starts_with("constitutional_amendment_no_4_state_of_missouri_")), 
+                                        na.rm = TRUE), .after = const_amend_3) |>
+  select(-starts_with("constitutional_amendment_no_4_state_of_missouri_")) |> 
+  mutate(const_amend_5 = rowSums(pick(starts_with("constitutional_amendment_no_5_state_of_missouri_")), 
+                                        na.rm = TRUE), .after = const_amend_4) |>
+  select(-starts_with("constitutional_amendment_no_5_state_of_missouri_")) |> 
+  mutate(const_convention = rowSums(pick(starts_with("constitutional_convention_state_of_missouri_")), 
+                                        na.rm = TRUE), .after = const_amend_5) |>
+  select(-starts_with("constitutional_convention_state_of_missouri_")) |> 
+  select(-c(question_harrisburg_87_yes, question_harrisburg_88_no, 
+            proposition_1_wayfair_tax_rocheport_89_yes,
+            proposition_1_wayfair_tax_rocheport_90_no,
+            proposition_2_air_link_rural_broadband_llc_rocheport_91_yes,
+            proposition_2_air_link_rural_broadband_llc_rocheport_92_no, 
+            proposition_u_centralia_93_yes, 
+            proposition_u_centralia_94_no))
+  
+```
+
+
+Finding pct
+```{r}
+# because there were 0 federal ballots, no need to add additional total columns 
+
+ready_22 <- dt22 |> 
+  mutate(
+    across(
+      .cols = -c(precinct, registered_voters, ballots_cast_total),
+      .fns = ~ .x * 100 / ballots_cast_total,
+      .names = "pct_{.col}"
+    )
+  ) |> 
+  select(starts_with("pct_")) |> 
+  mutate(year = 2022, .before=pct_us_senator) |> 
+  pivot_longer(cols = c(-year), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  arrange(desc(pct))
+
+ready_22
+  
+```
+
+
+
+
+
+2020 data
+
+
+```{r}
+# combining the first two rows (both headers)
+colnames(dt20) <- paste(colnames(dt20), as.character(unlist(dt20[1, ])), sep = "_")
+
+dt20 <- dt20[-1, ]
+
+dt20
+```
+
+```{r}
+dt20 <- dt20 |> 
+  # won't be needing these columns
+  select(-c(`Voter Turnout - Total_NA`)) |> 
+  # clean names again to fix the second header row addition
+  clean_names()
+
+dt20
+```
+
+```{r}
+# how many ballots cast total
+
+total_ballots20 <- pull(dt20 |> 
+  filter(x1_na == "Totals") |> 
+  mutate(ballots_cast_total_na = as.numeric(ballots_cast_total_na), 
+         .after = registered_voters_total_na) |> 
+    select(ballots_cast_total_na))
+
+# how many federal state ballots cast?
+
+federal20 <- pull(dt20 |> 
+                    filter(x1_na == "FEDERAL STATE") |> 
+                    mutate(ballots_cast_total_na = as.numeric(ballots_cast_total_na),
+                           .after = registered_voters_total_na) |>
+                    select(ballots_cast_total_na))
+
+federal20*100/total_ballots20
+
+# federal state ballots made up 0.008% of all ballots cast
+
+# how many absentee interstate ballots cast?
+
+absentee_interstate20 <- pull(dt20 |> 
+                    filter(x1_na == "ABSENTEE INTERSTATE") |> 
+                    mutate(ballots_cast_total_na = as.numeric(ballots_cast_total_na),
+                           .after = registered_voters_total_na) |>
+                    select(ballots_cast_total_na))
+
+absentee_interstate20*100/total_ballots20
+
+# absentee interstate ballots made up 0.003% of all ballots cast
+
+# how many absentee intrastate ballots cast?
+
+absentee_intrastate20 <- pull(dt20 |> 
+                                filter(x1_na == "ABSENTEE INTRASTATE") |> 
+                                select(ballots_cast_total_na))
+
+
+absentee_intrastate20*100/total_ballots20
+
+# absentee interstate ballots made up 0.01% of all ballots cast
+
+# to sum up
+
+(federal20 + absentee_interstate20 + absentee_intrastate20)*100/total_ballots20
+
+# together they make up 0.02% of all ballots cast 
+
+
+# are there write in totals?
+
+dt20 |> select(ends_with("write_in_totals"))
+
+# excluding them to not count them twice (each write in candidate already gets a column)
+
+dt20 <- dt20 |> select(-ends_with("write_in_totals"))
+
+colnames(dt20)
+
+```
+
+2020 data summaries
+
+```{r}
+race_prefixes <- c(
+  president_vp             = "for_president_and_vice_president_",
+  governor                 = "for_governor_",
+  lieutenant_gov           = "for_lieutenant_governor_",
+  secretary_state          = "for_secretary_of_state_",
+  state_treasurer          = "for_state_treasurer_",
+  attorney_general         = "for_attorney_general_",
+  us_representative        = "for_united_states_representative_district_",
+  state_senator            = "for_state_senator_district_19_",
+  state_representative     = "for_state_representative_district_",
+  circuit_judge_div_4      = "for_circuit_judge_circuit_13_division_4_",
+  associate_commissioner   = "for_associate_commissioner_district_",
+  assessor                 = "for_assessor_",
+  county_treasurer         = "for_county_treasurer_",
+  public_admin             = "for_public_administrator_",
+  sheriff                  = "for_sheriff_",
+  scomo_breckenridge       = "missouri_supreme_court_judge_",
+  mo_appeals_ct_chapman    = "missouri_court_of_appeals_judge_western_district_",
+  const_amend_1            = "constitutional_amendment_no_1_",
+  const_amend_3            = "constitutional_amendment_no_3_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt20 <- dt20 |>
+  rename(precinct = x1_na,
+         registered_voters = registered_voters_total_na,
+         ballots_cast_total = ballots_cast_total_na) |>
+  mutate(across(-precinct, ~ parse_number(as.character(.x)))) |>
+  collapse_races(race_prefixes) |>
+  select(-starts_with(c("question_1_city_of_centralia_",
+                        "question_2_city_of_centralia_", 
+                        "question_number_1_city_of_hallsville_"))) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  select(-registered_voters) |> 
+  filter(precinct == "Totals")
+
+
+```
+
+Getting pct
+
+```{r}
+not_absentee_interstate <- c("governor", "lieutenant_gov", 
+                             "secretary_state", "state_treasurer",
+                             "attorney_general", "us_representative", 
+                             "scomo_breckenridge", "const_amend_1", 
+                             "const_amend_3")
+
+not_absentee_interstate_or_intrastate <- c("state_senator", "state_representative")
+
+not_absentee_inter_intra_or_federal <- c("circuit_judge_div_4", 
+                                         "associate_commissioner", 
+                                         "assessor", "county_treasurer", 
+                                         "public_admin", "sheriff", 
+                                         "mo_appeals_ct_chapman")
+
+
+ready_20 <- dt20 |> 
+  # adding new totals
+  mutate(total_ballots_no_absentee_inter = ballots_cast_total - absentee_interstate20, 
+         total_ballots_no_absentee_inter_intra = 
+           ballots_cast_total - absentee_interstate20 - absentee_intrastate20, 
+         total_ballots_no_inter_intra_fed = 
+           ballots_cast_total - absentee_interstate20 - absentee_intrastate20 - federal20) |> 
+  mutate(
+    pct_president_vp = president_vp * 100 / ballots_cast_total,
+    across(all_of(not_absentee_interstate), ~ .x * 100 / total_ballots_no_absentee_inter,
+           .names = "pct_{.col}"),
+    across(all_of(not_absentee_interstate_or_intrastate), 
+           ~ .x * 100 / total_ballots_no_absentee_inter_intra,
+           .names = "pct_{.col}"), 
+    across(all_of(not_absentee_inter_intra_or_federal), 
+           ~ .x * 100 / total_ballots_no_inter_intra_fed,
+           .names = "pct_{.col}")
+  ) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2020, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+
+2018 data
+
+```{r}
+dt18 <- dt18 |> 
+  # deleting the NON row
+  filter(`For U.S. Senator...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt18) <- paste(colnames(dt18), as.character(unlist(dt18[1, ])), sep = "_")
+
+dt18 <- dt18[-1, ]
+
+dt18
+```
+
+```{r}
+dt18 <- dt18 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt18
+```
+
+```{r}
+
+dt18 <- dt18 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots18 <- dt18 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# how many federal state ballots cast?
+
+federal18 <- dt18 |> filter(precinct_name_na == "FEDERAL/STATE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+federal18*100/total_ballots18
+
+# federal state ballots made up 0.003% of all ballots cast
+
+
+# how many absentee intrastate ballots cast?
+
+absentee_intrastate18 <- dt18 |> filter(precinct_name_na == "ABSENTEE INTRASTATE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+absentee_intrastate18*100/total_ballots18
+
+# absentee interstate ballots made up 0.008% of all ballots cast
+
+# to sum up
+
+(federal18 + absentee_intrastate18)*100/total_ballots18
+
+# together they make up 0.01% of all ballots cast 
+
+
+# are there write in totals?
+
+dt18 |> select(ends_with("write_in_totals"))
+
+# no
+
+colnames(dt18)
+
+dt18 |> select(write_in_ballot_all_races_write_in)
+
+# there were 301 write in votes across all races
+# will exclude them from the calculations, because can't attribute them anywhere
+
+# also, will exclude local races that only part of the voters could cast votes on
+
+dt18 <- dt18 |> select(-write_in_ballot_all_races_write_in) |> 
+  select(-starts_with("question_city_of_centralia_"))
+
+```
+
+2018 data summaries
+
+```{r}
+race_prefixes <- c(
+  us_senator  = "for_u_s_senator_",
+  state_auditor = "for_state_auditor_",
+  us_representative = "for_u_s_representative_district_4_",
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_1 = "for_circuit_judge_circuit_13_division_1_",
+  circuit_judge_div_3 = "for_circuit_judge_circuit_13_division_3_",
+  assoc_circuit_judge_div_5 = "for_associate_circuit_judge_circuit_13_division_5_",
+  assoc_circuit_judge_div_9 = "for_associate_circuit_judge_circuit_13_division_9_",
+  assoc_circuit_judge_div_10 = "for_associate_circuit_judge_circuit_13_division_10_",
+  assoc_circuit_judge_div_11 = "for_associate_circuit_judge_circuit_13_division_11_",
+  presiding_commissioner_boone = "for_presiding_commissioner_",
+  county_clerk_boone = "for_county_clerk_",
+  clerk_ct_court_boone = "for_clerk_of_the_circuit_court_",
+  recorder_deeds_boone = "for_recorder_of_deeds_",
+  prosecuting_attorney_boone = "for_prosecuting_attorney_",
+  county_auditor_boone = "for_county_auditor_",
+  collector_revenue_boone = "for_collector_of_revenue_",
+  const_amend_1 = "constitutional_amendment_no_1_",
+  const_amend_2 = "constitutional_amendment_no_2_",
+  const_amend_3 = "constitutional_amendment_no_3_",
+  const_amend_4 = "constitutional_amendment_no_4_",
+  mo_prop_b = "state_of_missouri_proposition_b_",
+  mo_prop_c = "state_of_missouri_proposition_c_",
+  mo_prop_d = "state_of_missouri_proposition_d_",
+  scomo_powell = "missouri_supreme_court_judge_powell_", 
+  scomo_russell = "missouri_supreme_court_judge_russell_",
+  mo_appeals_ct_ardini = "missouri_court_of_appeals_judge_ardini_jr_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt18 <- dt18 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+total_ballots <- c("us_senator", "state_auditor", "us_representative", 
+                "const_amend_1", "const_amend_2", "const_amend_3", "const_amend_4", 
+                "mo_prop_b", "mo_prop_c", "mo_prop_d", 
+                "scomo_powell", "scomo_russell")
+
+not_absentee_intrastate <- c("state_representative")
+
+not_intra_or_federal <- c("circuit_judge_div_1", "circuit_judge_div_3",
+                          "assoc_circuit_judge_div_5", "assoc_circuit_judge_div_9", 
+                          "assoc_circuit_judge_div_10", "assoc_circuit_judge_div_11",
+                          "presiding_commissioner_boone", "county_clerk_boone",
+                          "clerk_ct_court_boone", "recorder_deeds_boone", 
+                          "prosecuting_attorney_boone", "county_auditor_boone",
+                          "collector_revenue_boone", "mo_appeals_ct_ardini")
+
+
+ready_18 <- dt18 |> 
+  # adding new totals
+  mutate(total_ballots_no_absentee_intra = ballots_cast_total - absentee_intrastate18, 
+         total_ballots_no_intra_fed = 
+           ballots_cast_total - absentee_intrastate18 - federal18) |> 
+  mutate(
+    across(all_of(total_ballots), ~ .x * 100 / ballots_cast_total,
+           .names = "pct_{.col}"),
+    across(all_of(not_absentee_intrastate), 
+           ~ .x * 100 / total_ballots_no_absentee_intra,
+           .names = "pct_{.col}"), 
+    across(all_of(not_intra_or_federal), 
+           ~ .x * 100 / total_ballots_no_intra_fed,
+           .names = "pct_{.col}")
+  ) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2018, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+
+2016 data
+
+```{r}
+dt16 <- dt16 |> 
+  # deleting the NON row
+  filter(`For President and Vice President...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt16) <- paste(colnames(dt16), as.character(unlist(dt16[1, ])), sep = "_")
+
+dt16 <- dt16[-1, ]
+
+dt16
+```
+
+```{r}
+dt16 <- dt16 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt16
+```
+
+```{r}
+
+dt16 <- dt16 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots16 <- dt16 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# how many federal state ballots cast?
+
+federal16 <- dt16 |> filter(precinct_name_na == "FEDERAL/STATE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+federal16*100/total_ballots16
+
+# federal state ballots made up 0.008% of all ballots cast
+
+
+# how many absentee intrastate ballots cast?
+
+absentee_intrastate16 <- dt16 |> filter(precinct_name_na == "ABSENTEE INTRASTATE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+absentee_intrastate16*100/total_ballots16
+
+# absentee interstate ballots made up 0.001% of all ballots cast
+
+# the other fun categories are both 0:
+
+dt16 |> filter(precinct_name_na == "ABSENTEE INTERSTATE" | 
+                 precinct_name_na == "NEW RESIDENT") |>
+  summarise(sum(ballots_cast_total_ballots_cast)) 
+
+# to sum up
+
+(federal16 + absentee_intrastate16)*100/total_ballots16
+
+# together they make up 0.009% of all ballots cast 
+
+
+# are there write in totals?
+
+dt16 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other columns to note?
+
+colnames(dt16) #yes
+
+dt16 |> select(x75_na) |> 
+  filter(!is.na(x75_na)) # all NAs
+
+dt16 <- dt16 |> select(-x75_na)
+
+# excluding local races that only part of the voters could cast votes on
+
+dt16 <- dt16 |> 
+  select(-starts_with("hallsville_question_number_"))
+
+```
+
+2016 data summaries
+
+```{r}
+race_prefixes <- c(
+  president_vp = "for_president_and_vice_president_",
+  us_senator = "for_u_s_senator_",
+  governor = "for_governor_",
+  lieutenant_gov = "for_lieutenant_governor_",
+  secretary_state = "for_secretary_of_state_",
+  state_treasurer = "for_state_treasurer_",
+  attorney_general = "for_attorney_general_",
+  us_representative = "for_u_s_representative_district_",
+  state_senator = "for_state_senator_district_19_",
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_2 = "for_circuit_judge_circuit_13_division_",
+  scomo_teitelman = "missouri_supreme_court_judge_1_",
+  associate_commissioner = "for_associate_commissioner_district_",
+  sheriff = "for_sheriff_",
+  assessor = "for_assessor_",
+  county_treasurer_boone = "for_county_treasurer_",
+  public_admin = "for_public_administrator_",
+  const_amend_1 = "constitutional_amendment_no_1_",
+  const_amend_2 = "constitutional_amendment_no_2_",
+  const_amend_3 = "constitutional_amendment_no_3_",
+  const_amend_4 = "constitutional_amendment_no_4_",
+  const_amend_6 = "constitutional_amendment_no_6_",
+  mo_prop_a = "state_of_missouri_proposition_a_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt16 <- dt16 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+# a number of ballot items were not available to INTERstate and new resident voters. Since both of these categories had zero ballots, we are not going to create a separate category
+
+total_ballots <- c("president_vp", "us_senator", "governor", "lieutenant_gov", 
+                   "secretary_state", "state_treasurer", "attorney_general", 
+                   "us_representative", "const_amend_1", "const_amend_2",
+                   "const_amend_3", "const_amend_4", "const_amend_6", 
+                   "mo_prop_a", "scomo_teitelman")
+
+not_absentee_intrastate <- c("state_representative", "state_senator")
+
+not_intra_or_federal <- c("circuit_judge_div_2", "assessor", 
+                          "county_treasurer_boone", "public_admin", 
+                          "sheriff", "associate_commissioner")
+
+
+ready_16 <- dt16 |> 
+  # adding new totals
+  mutate(
+    total_ballots_no_absentee_intra = ballots_cast_total - absentee_intrastate16,
+    total_ballots_no_intra_fed = ballots_cast_total - absentee_intrastate16 - federal16) |> 
+  mutate(
+    across(all_of(total_ballots), ~ .x * 100 / ballots_cast_total,
+           .names = "pct_{.col}"),
+    across(all_of(not_absentee_intrastate), 
+           ~ .x * 100 / total_ballots_no_absentee_intra,
+           .names = "pct_{.col}"), 
+    across(all_of(not_intra_or_federal), 
+           ~ .x * 100 / total_ballots_no_intra_fed,
+           .names = "pct_{.col}")
+  ) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2016, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+2014 data
+
+```{r}
+dt14 <- dt14 |> 
+  # deleting the NON row
+  filter(`For State Auditor...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt14) <- paste(colnames(dt14), as.character(unlist(dt14[1, ])), sep = "_")
+
+dt14 <- dt14[-1, ]
+
+dt14
+```
+
+```{r}
+dt14 <- dt14 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt14
+```
+
+```{r}
+
+dt14 <- dt14 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots14 <- dt14 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# how many federal state ballots cast?
+
+federal14 <- dt14 |> filter(precinct_name_na == "ABSENTEE FEDERAL OVS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+federal14*100/total_ballots14
+
+# federal state ballots made up 0.01% of all ballots cast
+
+
+# how many absentee intrastate ballots cast?
+
+absentee_intrastate14 <- dt14 |> filter(precinct_name_na == "ABSENTEE INTRASTATE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+# 0
+
+
+
+# are there write in totals?
+
+dt14 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other funky columns?
+
+colnames(dt14)
+
+dt14 |> select(write_in_ballot_all_races_write_in)
+
+# there were 145 write in votes across all races
+# will exclude them from the calculations, because can't attribute them anywhere
+
+dt14 |> select(x60_na) |> 
+  filter(!is.na(x60_na)) # all NAs
+
+# also, will exclude local races that only part of the voters could cast votes on
+
+dt14 <- dt14 |> select(-write_in_ballot_all_races_write_in) |> 
+  select(-starts_with("city_of_columbia_proposition_")) |> 
+  select(-starts_with("southern_boone_co_fire_protection_dist_")) |> 
+  select(-starts_with("sturgeon_proposition_")) |> 
+  select(-x60_na)
+
+```
+
+2014 data summaries
+
+```{r}
+race_prefixes <- c(
+  state_auditor = "for_state_auditor_",
+  us_representative = "for_u_s_representative_district_",
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_4 = "for_circuit_judge_circuit_13_division_4_",
+  assoc_circuit_judge_div_5 = "for_associate_circuit_judge_circuit_13_division_5_",
+  assoc_circuit_judge_div_9 = "for_associate_circuit_judge_circuit_13_division_9_",
+  assoc_circuit_judge_div_10 = "for_associate_circuit_judge_circuit_13_division_10_",
+  assoc_circuit_judge_div_11 = "for_associate_circuit_judge_circuit_13_division_11_",
+  presiding_commissioner_boone = "for_presiding_commissioner_",
+  county_clerk_boone = "for_county_clerk_",
+  clerk_ct_court_boone = "for_clerk_of_the_circuit_court_",
+  recorder_deeds_boone = "for_recorder_of_deeds_",
+  prosecuting_attorney_boone = "for_prosecuting_attorney_",
+  county_auditor_boone = "for_county_auditor_",
+  collector_revenue_boone = "for_collector_of_revenue_",
+  scomo_denvir = "missouri_supreme_court_judge_1_",
+  scomo_campbell_wilson = "missouri_supreme_court_judge_2_",
+  mo_appeals_ct_white_hardwick = "missouri_court_of_appeals_judge_western_d1_",
+  mo_appeals_ct_rex_gabbert = "missouri_court_of_appeals_judge_western_d2_",
+  const_amend_2 = "constitutional_amendment_no_2_", 
+  const_amend_3 = "constitutional_amendment_no_3_",
+  const_amend_6 = "constitutional_amendment_no_6_",
+  const_amend_10 = "constitutional_amendment_no_10_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt14 <- dt14 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+# only us representative was available to all ballot types 
+
+# there were zero absentee intrastate voters so they will not be counted as a separate category in this year's analysis
+
+not_federal <- c("state_auditor", "state_representative", "circuit_judge_div_4",
+                 "assoc_circuit_judge_div_5", "assoc_circuit_judge_div_9", 
+                 "assoc_circuit_judge_div_10", "assoc_circuit_judge_div_11",
+                 "presiding_commissioner_boone", "county_clerk_boone",
+                 "clerk_ct_court_boone", "recorder_deeds_boone",
+                 "prosecuting_attorney_boone", "county_auditor_boone", 
+                 "collector_revenue_boone", "scomo_denvir", 
+                 "scomo_campbell_wilson", "mo_appeals_ct_white_hardwick", 
+                 "mo_appeals_ct_rex_gabbert", "const_amend_2", 
+                 "const_amend_3", "const_amend_6", "const_amend_10")
+
+
+ready_14 <- dt14 |> 
+  # adding new totals
+  mutate(total_ballots_no_federal = ballots_cast_total - federal14) |>
+  # getting pct
+  mutate(
+    pct_us_representative = us_representative*100/ballots_cast_total, 
+    across(all_of(not_federal), ~ .x * 100 / total_ballots_no_federal,
+           .names = "pct_{.col}")) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2014, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+2012 data
+
+```{r}
+dt12 <- dt12 |> 
+  # deleting the NON row
+  filter(`For President and Vice President...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt12) <- paste(colnames(dt12), as.character(unlist(dt12[1, ])), sep = "_")
+
+dt12 <- dt12[-1, ]
+
+dt12
+```
+
+```{r}
+dt12 <- dt12 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt12
+```
+
+```{r}
+
+dt12 <- dt12 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots12 <- dt12 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# how many federal state ballots cast?
+
+federal12 <- dt12 |> filter(precinct_name_na == "ABSENTEE FEDERAL OVS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+federal12*100/total_ballots12
+
+# federal state ballots made up 0.08% of all ballots cast
+
+
+# how many absentee intrastate ballots cast?
+
+absentee_intrastate12 <- dt12 |> filter(precinct_name_na == "ABSENTEE INTRASTATE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+absentee_intrastate12*100/total_ballots12
+
+# absentee INTRAstate ballots made up 0.003% of all ballots cast
+
+# to sum up 
+
+(federal12 + absentee_intrastate12)*100/total_ballots12
+
+# together, they make up 0.08% of all ballots cast
+
+
+# are there write in totals?
+
+dt12 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other funky columns?
+
+colnames(dt12)
+
+dt12 |> select(certified_write_in_ballot_all_races_certified_write_in)
+
+# there were 639 write in votes across all races
+# will exclude them from the calculations, because can't attribute them anywhere
+
+dt12 |> select(x76_na) |> 
+  filter(!is.na(x76_na)) # all NAs
+
+
+
+dt12 <- dt12 |> select(-certified_write_in_ballot_all_races_certified_write_in) |> 
+  select(-x76_na)
+
+```
+
+2012 data summaries
+
+```{r}
+race_prefixes <- c(
+  president_vp = "for_president_and_vice_president_",
+  us_senator = "for_u_s_senator_",
+  governor = "for_governor_",
+  lieutenant_gov = "for_lieutenant_governor_",
+  secretary_state = "for_secretary_of_state_",
+  state_treasurer = "for_state_treasurer_",
+  attorney_general = "for_attorney_general_",
+  us_representative = "for_u_s_representative_district_4_",
+  state_senator = "for_state_senator_district_19_",
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_1 = "for_circuit_judge_circuit_13_division_1_",
+  circuit_judge_div_3 = "for_circuit_judge_circuit_13_division_3",
+  assoc_circuit_judge_div_9 = "for_associate_circuit_judge_circuit_13_division_9_",
+  presiding_commissioner_boone = "for_presiding_commissioner_",
+  associate_commissioner = "for_associate_commissioner_district_",
+  assessor = "for_assessor_",
+  county_treasurer_boone = "for_county_treasurer_",
+  public_admin = "for_public_administrator_",
+  sheriff = "for_sheriff_",
+  const_amend_3 = "constitutional_amendment_no_3_",
+  mo_prop_a = "state_of_missouri_proposition_a_",
+  mo_prop_b = "state_of_missouri_proposition_b_",
+  mo_prop_e = "state_of_missouri_proposition_e_",
+  scomo_draper = "missouri_supreme_court_judge_",
+  mo_appeals_ct_lynette_martin = 
+    "missouri_court_of_appeals_judge_cynthia_lynette_martin_",
+  mo_appeals_ct_newton = "missouri_court_of_appeals_judge_thomas_h_newton_",
+  mo_appeals_ct_witt = "missouri_court_of_appeals_judge_gary_d_witt_",
+  boone_prop_1 = "boone_county_proposition_1_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt12 <- dt12 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+# creating groups based on ballots
+
+all_ballots <- c("president_vp", "us_senator", "us_representative")
+
+not_federal <- c("governor", "lieutenant_gov", "secretary_state", 
+                 "state_treasurer", "attorney_general", 
+                 "const_amend_3", "mo_prop_a", "mo_prop_b", 
+                 "mo_prop_e", "scomo_draper")
+
+not_federal_intra <- c("state_senator", "state_representative", 
+                       "circuit_judge_div_1", "circuit_judge_div_3", 
+                       "assoc_circuit_judge_div_9", "presiding_commissioner_boone",
+                       "associate_commissioner", "assessor", "county_treasurer_boone", 
+                       "public_admin", "sheriff", "mo_appeals_ct_lynette_martin", 
+                       "mo_appeals_ct_newton", "mo_appeals_ct_witt", 
+                       "boone_prop_1")
+
+
+ready_12 <- dt12 |> 
+  # adding new totals
+  mutate(total_ballots_no_federal = ballots_cast_total - federal12, 
+         total_ballots_no_federal_no_itra = 
+           total_ballots_no_federal - absentee_intrastate12) |>
+  # getting pct
+  mutate(
+    across(all_of(all_ballots), ~ .x * 100 / ballots_cast_total,
+           .names = "pct_{.col}"), 
+    across(all_of(not_federal), ~ .x * 100 / total_ballots_no_federal, 
+           .names = "pct_{.col}"), 
+    across(all_of(not_federal_intra), ~ .x * 100 / total_ballots_no_federal_no_itra, 
+           .names = "pct_{.col}")
+    ) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2012, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+
+
+
+2010 data
+
+```{r}
+dt10 <- dt10 |> 
+  # deleting the NON row
+  filter(`For U.S. Senator...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt10) <- paste(colnames(dt10), as.character(unlist(dt10[1, ])), sep = "_")
+
+dt10 <- dt10[-1, ]
+
+dt10
+```
+
+```{r}
+dt10 <- dt10 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt10
+```
+
+```{r}
+
+dt10 <- dt10 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots10 <- dt10 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# how many federal ballots cast?
+
+federal10 <- dt10 |> filter(precinct_name_na == "FE") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+#0
+
+# how many absentee intrastate (?) ballots cast?
+# the file only says "IN", so assuming this is intrastate
+
+in10 <- dt10 |> filter(precinct_name_na == "IN") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+in10*100/total_ballots10
+
+# IN ballots made up 0.006% of all ballots cast
+
+# how many overseas (?) ballots cast?
+
+ov10 <- dt10 |> filter(precinct_name_na == "OV") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+ov10*100/total_ballots10
+
+# IN ballots made up 0.02% of all ballots cast
+
+# to sum up 
+
+(federal10 + in10 + ov10)*100/total_ballots10
+
+# together, they make up 0.03% of all ballots cast
+
+
+# are there write in totals?
+
+dt10 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other funky columns?
+
+colnames(dt10)
+
+dt10 |> select(x67_na) |> 
+  filter(!is.na(x67_na)) # all NAs
+
+
+dt10 <- dt10 |> select(-x67_na) |> 
+  select(-starts_with("city_of_columbia_proposition_")) |> 
+  select(-starts_with("city_of_rocheport_")) |> 
+  select(-starts_with("harrisburg_")) 
+
+```
+
+2010 data summaries
+
+```{r}
+race_prefixes <- c(
+  us_senator = "for_u_s_senator_",
+  state_auditor = "for_state_auditor_",
+  us_representative = "for_u_s_representative_district_",
+  state_representative = "for_state_representative_district_", 
+  circuit_judge_div_2 = "for_circuit_judge_circuit_13_division_2_", 
+  assoc_circuit_judge_div_5 = "for_associate_circuit_judge_circuit_13_division_5_",
+  assoc_circuit_judge_div_9 = "for_associate_circuit_judge_circuit_13_division_9_",
+  assoc_circuit_judge_div_10 = "for_associate_circuit_judge_circuit_13_division_10_",
+  assoc_circuit_judge_div_11 = "for_associate_circuit_judge_circuit_13_division_11_",
+  presiding_commissioner_boone = "for_presiding_commissioner_",
+  county_clerk_boone = "for_county_clerk_",
+  clerk_ct_court_boone = "for_clerk_of_the_circuit_court_",
+  recorder_deeds_boone = "for_recorder_of_deeds_",
+  prosecuting_attorney_boone = "for_prosecuting_attorney_",
+  county_auditor_boone = "for_county_auditor_",
+  collector_revenue_boone = "for_collector_of_revenue_",
+  county_treasurer_boone = "for_county_treasurer_",
+  scomo_fischer = "missouri_supreme_court_judge_",
+  mo_appeals_ct_howard = "missouri_court_of_appeals_judge_victor_c_howard_", 
+  mo_appeals_ct_edward_welsh = "missouri_court_of_appeals_judge_james_edward_welsh_",
+  mo_appeals_ct_ahuja = "missouri_court_of_appeals_judge_alok_ahuja_",
+  mo_appeals_ct_pfeiffer = "missouri_court_of_appeals_judge_mark_d_pfeiffer_",
+  mo_appeals_ct_mitchell = "missouri_court_of_appeals_judge_karen_mitchell_",
+  const_amend_1 = "constitutional_amendment_no_1_",
+  const_amend_2 = "constitutional_amendment_no_2_",
+  const_amend_3 = "constitutional_amendment_no_3_",
+  mo_prop_a = "state_of_missouri_proposition_a_",
+  mo_prop_b = "state_of_missouri_proposition_b_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt10 <- dt10 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+# creating groups based on ballots
+
+all_ballots <- c("us_senator", "us_representative")
+
+not_fe_ov <- c("state_auditor", "scomo_fischer", "const_amend_1", 
+               "const_amend_2", "const_amend_3", "mo_prop_a", "mo_prop_b")
+
+not_fe_ov_in <- c("state_representative", "circuit_judge_div_2", 
+                  "assoc_circuit_judge_div_5", "assoc_circuit_judge_div_9", 
+                  "assoc_circuit_judge_div_10", "assoc_circuit_judge_div_11", 
+                  "presiding_commissioner_boone", "county_auditor_boone", 
+                  "clerk_ct_court_boone", "collector_revenue_boone", 
+                  "county_clerk_boone", "prosecuting_attorney_boone", 
+                  "recorder_deeds_boone", "county_treasurer_boone", 
+                  "mo_appeals_ct_howard", "mo_appeals_ct_edward_welsh",
+                  "mo_appeals_ct_ahuja", "mo_appeals_ct_pfeiffer", 
+                  "mo_appeals_ct_mitchell")
+
+
+ready_10 <- dt10 |> 
+  # adding new totals
+  mutate(total_ballots_no_fe_ov = ballots_cast_total - federal10 - ov10, 
+         total_ballots_no_fe_ov_in = ballots_cast_total - federal10 - ov10 - in10) |>
+  # getting pct
+  mutate(
+    across(all_of(all_ballots), ~ .x * 100 / ballots_cast_total,
+           .names = "pct_{.col}"), 
+    across(all_of(not_fe_ov), ~ .x * 100 / total_ballots_no_fe_ov, 
+           .names = "pct_{.col}"), 
+    across(all_of(not_fe_ov_in), ~ .x * 100 / total_ballots_no_fe_ov_in, 
+           .names = "pct_{.col}")
+    ) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2010, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+
+2008 data
+
+```{r}
+dt08 <- dt08 |> 
+  # deleting the NON row
+  filter(`For President and Vice President...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt08) <- paste(colnames(dt08), as.character(unlist(dt08[1, ])), sep = "_")
+
+dt08 <- dt08[-1, ]
+
+dt08
+```
+
+```{r}
+dt08 <- dt08 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt08
+```
+
+```{r}
+
+dt08 <- dt08 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots08 <- dt08 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# there are no precinct summaries, so we don't know how many of these are federal, intrastate, interstate, etc. 
+
+
+# are there write in totals?
+
+dt08 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other funky columns?
+
+colnames(dt08)
+
+dt08 |> select(write_in_64_no_candidate_filed) # 0
+
+dt08 |> select(write_in_65_write_in) #401 write in totals that are not attributed
+
+dt08 |> select(x66_na) |> 
+  filter(!is.na(x66_na)) # all NAs
+
+
+dt08 <- dt08 |> select(-c(write_in_64_no_candidate_filed, write_in_65_write_in, 
+                          x66_na)) |> 
+  select(-starts_with("city_of_columbia_"))
+
+
+```
+
+2008 data summaries
+
+```{r}
+race_prefixes <- c(
+  president_vp = "for_president_and_vice_president_",
+  governor = "for_governor_",
+  lieutenant_gov = "for_lieutenant_governor_",
+  secretary_state = "for_secretary_of_state_",
+  state_treasurer = "for_state_treasurer_", 
+  attorney_general = "for_attorney_general_",
+  us_representative = "for_u_s_representative_district_",
+  state_senator = "for_state_senator_district_",
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_4 = "for_circuit_judge_rep_jodie_c_asel",
+  associate_commissioner = "for_associate_commissioner_district_",
+  sheriff = "for_sheriff_", 
+  assessor = "for_assessor_",
+  county_treasurer_boone = "for_county_treasurer_",
+  public_admin = "for_public_administrator_",
+  scomo_breckenridge = "missouri_supreme_court_judge_",
+  const_amend_1 = "constitutional_amendment_no_1_",
+  const_amend_4 = "constitutional_amendment_no_4_",
+  mo_prop_a = "state_of_missouri_proposition_a_",
+  mo_prop_b = "state_of_missouri_proposition_b_",
+  mo_prop_c = "state_of_missouri_proposition_c_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt08 <- dt08 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+# there are no distinctions by precinct (ie fed, intra, inter, etc), so everything will be calculated based on the total number of ballots cast
+
+
+
+ready_08 <- dt08 |> 
+  # getting pct
+  mutate(
+    across(-c(precinct, ballots_cast_total), ~ .x * 100 / ballots_cast_total,
+           .names = "pct_{.col}")) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2008, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+
+
+2006 data
+
+```{r}
+dt06 <- dt06 |> 
+  # deleting the NON row
+  filter(`For U.S. Senator...6` != "NON")
+
+# combining the first two rows (both headers)
+colnames(dt06) <- paste(colnames(dt06), as.character(unlist(dt06[1, ])), sep = "_")
+
+dt06 <- dt06[-1, ]
+
+dt06
+```
+
+```{r}
+dt06 <- dt06 |> 
+  clean_names() |> 
+  # won't be needing these columns
+  select(-c(county_number_na, precinct_code_na, registered_voters_total_voters)) 
+    
+
+dt06
+```
+
+```{r}
+
+dt06 <- dt06 |> 
+  mutate(across(-c(precinct_name_na), ~ parse_number(as.character(.x))))
+
+# how many ballots cast total
+
+total_ballots06 <- dt06 |> filter(precinct_name_na == "COUNTY TOTALS") |> 
+  pull(ballots_cast_total_ballots_cast)
+
+
+# there are no precinct summaries, so we don't know how many of these are federal, intrastate, interstate, etc. 
+
+
+# are there write in totals?
+
+dt06 |> select(ends_with("write_in_totals"))
+
+# no
+
+# any other funky columns?
+
+colnames(dt06)
+
+dt06 |> select(x90_na) |> 
+  filter(!is.na(x90_na)) # all NAs
+
+
+dt06 <- dt06 |> select(-x90_na) |> 
+  select(-starts_with("special_bond_election_")) # applied to only 7 precincts
+
+
+```
+
+2006 data summaries
+
+```{r}
+race_prefixes <- c(
+  us_senator = "for_u_s_senator_", 
+  state_auditor = "for_state_auditor_",
+  us_representative = "for_u_s_representative_district_",
+  state_representative = "for_state_representative_district_",
+  circuit_judge_div_1 = "for_circuit_judge_circuit_13_division_1_",
+  circuit_judge_div_3 = "for_circuit_judge_circuit_13_division_3_",
+  circuit_judge_div_4 = "for_circuit_judge_circuit_13_division_4_",
+  assoc_circuit_judge_div_5 = "for_associate_circuit_judge_circuit_13_division_5_",
+  assoc_circuit_judge_div_9 = "for_associate_circuit_judge_circuit_13_division_9_",
+  assoc_circuit_judge_div_10 = "for_associate_circuit_judge_circuit_13_division_10_",
+  assoc_circuit_judge_div_11 = "for_associate_circuit_judge_circuit_13_division_11_",
+  presiding_commissioner_boone = "for_presiding_commissioner_", 
+  clerk_ct_court_boone = "for_clerk_of_the_circuit_court_",
+  county_clerk_boone = "for_county_clerk_",
+  recorder_deeds_boone = "for_recorder_of_deeds_",
+  prosecuting_attorney_boone = "for_prosecuting_attorney_",
+  county_auditor_boone = "for_county_auditor_", 
+  collector_revenue_boone = "for_collector_of_revenue_", 
+  scomo_price = "missouri_supreme_court_judge_price_",
+  scomo_russell = "missouri_supreme_court_judge_russell_",
+  scomo_limbaugh_jr = "missouri_supreme_court_judge_limbaugh_jr_",
+  mo_appeals_ct_ellis = "missouri_court_of_appeals_judge_ellis_",
+  mo_appeals_ct_smart_jr = "missouri_court_of_appeals_judge_smart_jr_",
+  mo_appeals_ct_lowenstein = "missouri_court_of_appeals_judge_lowenstein_",
+  const_amend_2 = "constitutional_amendment_no_2_", 
+  const_amend_3 = "constitutional_amendment_no_3_", 
+  const_amend_6 = "constitutional_amendment_no_6_",
+  const_amend_7 = "constitutional_amendment_no_7_",
+  mo_prop_b = "state_of_missouri_proposition_b_"
+)
+
+collapse_races <- function(df, prefixes) {
+  for (new_name in names(prefixes)) {
+    prefix <- prefixes[[new_name]]
+    cols   <- select(df, starts_with(prefix))
+    stopifnot("no columns matched prefix" = ncol(cols) > 0)
+
+    df[[new_name]] <- rowSums(cols, na.rm = TRUE)
+    df <- select(df, -starts_with(prefix))
+  }
+  df
+}
+
+dt06 <- dt06 |>
+  rename(precinct = precinct_name_na,
+         ballots_cast_total = ballots_cast_total_ballots_cast) |>
+  collapse_races(race_prefixes) |>
+  relocate(all_of(names(race_prefixes)), .after = ballots_cast_total) |> 
+  filter(precinct == "COUNTY TOTALS")
+
+
+```
+
+Getting pct
+
+```{r}
+# there are no distinctions by precinct (ie fed, intra, inter, etc), so everything will be calculated based on the total number of ballots cast
+
+
+
+ready_06 <- dt06 |> 
+  # getting pct
+  mutate(
+    across(-c(precinct, ballots_cast_total), ~ .x * 100 / ballots_cast_total,
+           .names = "pct_{.col}")) |> 
+  select(starts_with("pct_")) |> 
+  pivot_longer(cols = c(starts_with("pct_")), 
+               names_to = "race", 
+               values_to = "pct") |> 
+  mutate(year = 2006, .before = race) |> 
+  arrange(desc(pct))
+
+```
+
+
+
+```{r}
+flourish <- bind_rows(ready_26, ready_24, ready_22, ready_20,
+                      ready_18, ready_16, ready_14, ready_12,
+                      ready_10, ready_08, ready_06)
+
+```
+
+
+```{r}
+write_csv(flourish, "data/voter_pct.csv")
+```
+
+
+
+
+
+
+

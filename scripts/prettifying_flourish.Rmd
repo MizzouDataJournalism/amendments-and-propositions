@@ -1,0 +1,177 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+```{r}
+library(tidyverse)
+```
+
+```{r}
+dt <- read_csv("data/voter_pct.csv")
+```
+
+
+```{r}
+dt |> distinct(race)
+
+dt |> filter(grepl("prop", race)) |> 
+  distinct(race) |> 
+  arrange(race)
+
+dt |> filter(grepl("pct_circuit_judge_div_", race)) |> 
+  distinct(race) |> 
+  arrange(race)
+
+dt |> filter(grepl("pct_assoc_circuit_judge_div_", race)) |> 
+  distinct(race) |> 
+  arrange(race)
+```
+
+Full name for each ballot item:
+```{r}
+dt <- dt |> mutate(ballot_item = case_when(
+  race == "pct_president_vp" ~ "President and Vice President", 
+  race == "pct_const_amend_1" ~ "Constitutional amendment 1", 
+  race == "pct_const_amend_2" ~ "Constitutional amendment 2",
+  race == "pct_const_amend_3" ~ "Constitutional amendment 3",
+  race == "pct_const_amend_4" ~ "Constitutional amendment 4", 
+  race == "pct_const_amend_5" ~ "Constitutional amendment 5",
+  race == "pct_const_amend_6" ~ "Constitutional amendment 6",
+  race == "pct_const_amend_7" ~ "Constitutional amendment 7",
+  race == "pct_const_amend_8" ~ "Constitutional amendment 8",
+  race == "pct_const_amend_10" ~ "Constitutional amendment 10",
+  race == "pct_boone_prop_1" ~ "Boone County Proposition 1",
+  race == "pct_boone_prop_l" ~ "Boone County Proposition L",
+  race == "pct_mo_prop_a" ~ "Missouri Proposition A",
+  race == "pct_mo_prop_b" ~ "Missouri Proposition B",
+  race == "pct_mo_prop_c" ~ "Missouri Proposition C",
+  race == "pct_mo_prop_d" ~ "Missouri Proposition D",
+  race == "pct_mo_prop_e" ~ "Missouri Proposition E",
+  race == "pct_state_mo_prop_a" ~ "Missouri Proposition A",
+  race == "pct_us_senator" ~ "US senator", 
+  race == "pct_governor" ~ "Governor", 
+  race == "pct_lieutenant_gov" ~ "Lieutenant governor", 
+  race == "pct_secretary_state" ~ "Secretary of state", 
+  race == "pct_attorney_general" ~ "Attorney general", 
+  race == "pct_state_treasurer" ~ "State treasurer",
+  race == "pct_us_representative" ~ "US representative",
+  race == "pct_state_senator" ~ "State senator", 
+  race == "pct_associate_commissioner" ~ "Associate commissioner",
+  race == "pct_circuit_judge_div_1" ~ "Division I circuit judge",
+  race == "pct_circuit_judge_div_2" ~ "Division II circuit judge",
+  race == "pct_circuit_judge_div_3" ~ "Division III circuit judge",
+  race == "pct_circuit_judge_div_4" ~ "Division IV circuit judge", 
+  race == "pct_county_treasurer" ~ "County treasurer", 
+  race == "pct_clerk_ct_court" ~ "Clerk of the circuit court", 
+  race == "pct_state_representative" ~ "State representative",
+  race == "pct_sheriff" ~ "Sheriff", 
+  race == "pct_assessor" ~ "Assessor", 
+  race == "pct_public_admin" ~ "Public administrator", 
+  race == "pct_state_auditor" ~ "State auditor", 
+  race == "pct_presiding_commissioner_boone" ~ "Presiding commissioner", 
+  race == "pct_county_treasurer_boone" ~ "County treasurer", 
+  race == "pct_recorder_deeds_boone" ~ "Recorder of deeds",
+  race == "pct_county_auditor_boone" ~ "County auditor", 
+  race == "pct_const_convention" ~ "Constitutional convention", 
+  race == "pct_county_clerk_boone" ~ "County clerk",
+  race == "pct_clerk_ct_court_boone" ~ "Clerk of the circuit court", 
+  race == "pct_collector_revenue_boone" ~ "Collector of revenue", 
+  race == "pct_assoc_circuit_judge_div_5" ~ "Division V associate circuit judge",
+  race == "pct_assoc_circuit_judge_div_9" ~ "Division IX associate circuit judge",
+  race == "pct_assoc_circuit_judge_div_10" ~ "Division X associate circuit judge", 
+  race == "pct_assoc_circuit_judge_div_11" ~ "Division XI associate circuit judge", 
+  race == "pct_prosecuting_attorney_boone" ~ "Prosecuting attorney",
+  race == "pct_scomo_broniec" ~ "MO Supreme Court Judge Kelly C. Broniec",
+  race == "pct_scomo_gooch" ~ "MO Supreme Court Judge Ginger Gooch",
+  race == "pct_scomo_fischer" ~ "MO Supreme Court Judge Zel Fischer",
+  race == "pct_scomo_ransom" ~ "MO Supreme Court Judge Robin Ransom",
+  race == "pct_scomo_breckenridge" ~ "MO Supreme Court Judge Patricia Breckenridge",
+  race == "pct_scomo_powell" ~ "MO Supreme Court Judge Wesley Brent Powell",
+  race == "pct_scomo_russell" ~ "MO Supreme Court Judge Mary Rhodes Russell",
+  race == "pct_scomo_teitelman" ~ "MO Supreme Court Judge Richard Teitelman",
+  race == "pct_scomo_denvir" ~ "MO Supreme Court Judge Laura Denvir Stith", 
+  race == "pct_scomo_wilson" ~ "MO Supreme Court Judge Paul Campbell Wilson",
+  race == "pct_scomo_campbell_wilson" ~ "MO Supreme Court Judge Paul Campbell Wilson",
+  race == "pct_scomo_draper" ~ "MO Supreme Court Judge George Draper", 
+  race == "pct_scomo_limbaugh_jr" ~ "MO Supreme Court Judge Stephen Limbaugh, Jr.", 
+  race == "pct_scomo_price" ~ "MO Supreme Court Judge William Ray Price, Jr.", 
+  race == "pct_mo_appeals_ct_white_hardwick" ~ "Missouri Court of Appeals, Western District, Judge Lisa White Hardwick", 
+  race == "pct_mo_appeals_ct_martin" ~ "Missouri Court of Appeals, Western District, Judge Cynthia Lynette Martin",
+  race == "pct_mo_appeals_ct_lynette_martin" ~ "Missouri Court of Appeals, Western District, Judge Cynthia Lynette Martin", 
+  race == "pct_mo_appeals_ct_sutton" ~ "Missouri Court of Appeals, Western District, Judge Janet Lee Sutton",
+  race == "pct_mo_appeals_ct_witt" ~ "Missouri Court of Appeals, Western District, Judge Gary Witt",
+  race == "pct_mo_appeals_ct_ahuja" ~ "Missouri Court of Appeals, Western District, Judge Alok Ahuja",
+  race == "pct_mo_appeals_ct_pfeiffer" ~ "Missouri Court of Appeals, Western District, Judge Mark Pfeiffer",
+  race == "pct_mo_appeals_ct_mitchell" ~ "Missouri Court of Appeals, Western District, Judge Karen King Mitchell",
+  race == "pct_mo_appeals_ct_thomson" ~ "Missouri Court of Appeals, Western District, Judge Doug Thomson",
+  race == "pct_mo_appeals_ct_chapman" ~ "Missouri Court of Appeals, Western District, Judge Thomas Chapman",
+  race == "pct_mo_appeals_ct_ardini" ~ "Missouri Court of Appeals, Western District, Judge Edward Ardini, Jr.", 
+  race == "pct_mo_appeals_ct_rex_gabbert" ~ "Missouri Court of Appeals, Western District, Judge Anthony Rex Gabbert",
+  race == "pct_mo_appeals_ct_newton" ~ "Missouri Court of Appeals, Western District, Judge Thomas Newton",
+  race == "pct_mo_appeals_ct_howard" ~ "Missouri Court of Appeals, Western District, Judge Victor Howard",
+  race == "pct_mo_appeals_ct_edward_welsh" ~ "Missouri Court of Appeals, Western District, Judge James Edward Welsh",
+  race == "pct_mo_appeals_ct_ellis" ~ "Missouri Court of Appeals, Western District, Judge Joseph Ellis",
+  race == "pct_mo_appeals_ct_smart_jr" ~ "Missouri Court of Appeals, Western District, Judge James Smart, Jr.",
+  race == "pct_mo_appeals_ct_lowenstein" ~ "Missouri Court of Appeals, Western District, Judge Harold Lowenstein"
+)) 
+  
+  
+```
+
+
+Shorter version:
+```{r}
+dt <- dt |> mutate(
+  ballot_item = if_else(grepl("pct_scomo_", race), 
+                        paste0(ballot_item, "*"), ballot_item)) |> 
+  mutate(ballot_item = str_replace_all(ballot_item, 
+                                       '^MO\\sSupreme\\sCourt\\sJudge\\s', "J. ")) |> 
+  mutate(ballot_item = if_else(grepl("pct_mo_appeals_ct_", race), 
+                               paste0(ballot_item, "**"), ballot_item)) |> 
+  mutate(ballot_item = str_replace_all(
+    ballot_item, "^Missouri\\sCourt\\sof\\sAppeals,\\sWestern\\sDistrict,\\sJudge\\s", "J. "))
+  
+
+# * is SCOMO
+# ** is Court of Appeals
+
+```
+
+OR
+
+```{r}
+dt <- dt |> mutate(
+  ballot_item = if_else(grepl("pct_scomo_", race), 
+                        paste0(ballot_item, "*"), ballot_item)) |> 
+  mutate(ballot_item = str_replace_all(ballot_item, 
+                                       '^MO\\sSupreme\\sCourt\\sJudge\\s', "Judge ")) |> 
+  mutate(ballot_item = if_else(grepl("pct_mo_appeals_ct_", race), 
+                               paste0(ballot_item, "**"), ballot_item)) |> 
+  mutate(ballot_item = str_replace_all(
+    ballot_item, "^Missouri\\sCourt\\sof\\sAppeals,\\sWestern\\sDistrict,\\sJudge\\s", "Judge ")) |> 
+  mutate(ballot_item = str_replace_all(ballot_item, "^Division", "Div.")) |> 
+  mutate(ballot_item = str_replace_all(ballot_item, "^Constitutional a", "A"))
+  
+```
+
+
+
+```{r}
+write_csv(dt, "data/flourish-ready.csv")
+```
+
+
+Adding a color for Flourish controls:
+```{r}
+# #0070B4
+
+dt |> 
+  select(ballot_item) |> 
+  filter(grepl("amendment", ballot_item, ignore.case = T) | 
+           grepl("Proposition", ballot_item, ignore.case = T)) |> 
+  distinct() |> 
+  mutate(ballot_item = paste0(ballot_item, ": #A755C2"))
+
+```
+

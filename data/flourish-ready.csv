@@ -1,0 +1,279 @@
+year,race,pct,ballot_item
+2026,pct_const_amend_3,99.08925318761383,Amendment 3
+2026,pct_const_amend_6,97.86159610229984,Amendment 6
+2026,pct_boone_prop_l,97.44102359056376,Boone County Proposition L
+2026,pct_us_representative,97.26479778458987,US representative
+2026,pct_const_amend_7,97.00564218756942,Amendment 7
+2026,pct_const_amend_8,96.8856901683771,Amendment 8
+2026,pct_state_auditor,96.80572215558222,State auditor
+2026,pct_mo_prop_a,96.60728301272084,Missouri Proposition A
+2026,pct_assoc_circuit_judge_div_9,94.85539117686258,Div. IX associate circuit judge
+2026,pct_scomo_wilson,80.87135516163904,Judge Paul Campbell Wilson*
+2026,pct_mo_appeals_ct_white_hardwick,79.44229715521199,Judge Lisa White Hardwick**
+2026,pct_state_representative,78.65446414026982,State representative
+2026,pct_county_clerk_boone,69.55291957291158,County clerk
+2026,pct_presiding_commissioner_boone,69.37669376693766,Presiding commissioner
+2026,pct_assoc_circuit_judge_div_5,68.82432212300264,Div. V associate circuit judge
+2026,pct_recorder_deeds_boone,68.60515053237964,Recorder of deeds
+2026,pct_collector_revenue_boone,68.42152028077658,Collector of revenue
+2026,pct_assoc_circuit_judge_div_10,68.23937091829934,Div. X associate circuit judge
+2026,pct_clerk_ct_court_boone,68.16532646200778,Clerk of the circuit court
+2026,pct_county_auditor_boone,68.10164822959705,County auditor
+2026,pct_assoc_circuit_judge_div_11,68.08239667096124,Div. XI associate circuit judge
+2026,pct_prosecuting_attorney_boone,67.87507219334488,Prosecuting attorney
+2026,pct_circuit_judge_div_4,54.843247886030774,Div. IV circuit judge
+2024,pct_president_vp,99.01830811539264,President and Vice President
+2024,pct_const_amend_3,97.93027128895122,Amendment 3
+2024,pct_us_senator,97.89192268922297,US senator
+2024,pct_governor,97.56979445150546,Governor
+2024,pct_const_amend_2,96.36564842003769,Amendment 2
+2024,pct_state_mo_prop_a,96.1213130560547,Missouri Proposition A
+2024,pct_lieutenant_gov,95.08261384055749,Lieutenant governor
+2024,pct_secretary_state,95.0442652408292,Secretary of state
+2024,pct_attorney_general,94.88210544769252,Attorney general
+2024,pct_state_treasurer,94.83827847657447,State treasurer
+2024,pct_us_representative,94.3715212341675,US representative
+2024,pct_state_senator,94.27510189770786,State senator
+2024,pct_const_amend_5,94.04610597361616,Amendment 5
+2024,pct_associate_commissioner,92.72205299029169,Associate commissioner
+2024,pct_const_amend_7,92.35438488846036,Amendment 7
+2024,pct_circuit_judge_div_3,92.21253095483334,Div. III circuit judge
+2024,pct_county_treasurer,91.88380706098924,County treasurer
+2024,pct_clerk_ct_court,90.76176283666804,Clerk of the circuit court
+2024,pct_const_amend_6,90.19700223517552,Amendment 6
+2024,pct_state_representative,88.51295086996538,State representative
+2024,pct_scomo_broniec,79.72345181224526,Judge Kelly C. Broniec*
+2024,pct_scomo_gooch,77.68330630670114,Judge Ginger Gooch*
+2024,pct_sheriff,75.3774846047643,Sheriff
+2024,pct_mo_appeals_ct_martin,74.3420043391554,Judge Cynthia Lynette Martin**
+2024,pct_mo_appeals_ct_sutton,73.30981131248494,Judge Janet Lee Sutton**
+2024,pct_mo_appeals_ct_witt,73.0829918257325,Judge Gary Witt**
+2024,pct_assessor,70.17926409677631,Assessor
+2024,pct_public_admin,67.76095198439657,Public administrator
+2024,pct_circuit_judge_div_1,60.22660033748986,Div. I circuit judge
+2022,pct_us_senator,99.04778339033038,US senator
+2022,pct_const_amend_3,98.3904872462586,Amendment 3
+2022,pct_us_representative,98.24773319110218,US representative
+2022,pct_state_auditor,98.2163586734854,State auditor
+2022,pct_presiding_commissioner_boone,96.52684089982117,Presiding commissioner
+2022,pct_county_treasurer_boone,96.45781696106422,County treasurer
+2022,pct_recorder_deeds_boone,96.37310576349888,Recorder of deeds
+2022,pct_county_auditor_boone,96.0405358767609,County auditor
+2022,pct_const_amend_4,94.61299532519688,Amendment 4
+2022,pct_const_amend_5,93.80667022244532,Amendment 5
+2022,pct_const_convention,92.55168951777368,Constitutional convention
+2022,pct_state_representative,91.86929375960844,State representative
+2022,pct_const_amend_1,91.54299877639382,Amendment 1
+2022,pct_scomo_fischer,78.495905625451,Judge Zel Fischer*
+2022,pct_scomo_ransom,78.17588554575974,Judge Robin Ransom*
+2022,pct_mo_appeals_ct_ahuja,75.7490666081009,Judge Alok Ahuja**
+2022,pct_mo_appeals_ct_pfeiffer,75.2894299250149,Judge Mark Pfeiffer**
+2022,pct_mo_appeals_ct_mitchell,75.13255733693094,Judge Karen King Mitchell**
+2022,pct_mo_appeals_ct_thomson,74.32780096006024,Judge Doug Thomson**
+2022,pct_circuit_judge_div_2,67.71248392055972,Div. II circuit judge
+2022,pct_county_clerk_boone,67.68267812882377,County clerk
+2022,pct_clerk_ct_court_boone,66.55162676873843,Clerk of the circuit court
+2022,pct_assoc_circuit_judge_div_5,66.13120823267342,Div. V associate circuit judge
+2022,pct_collector_revenue_boone,65.83785649295642,Collector of revenue
+2022,pct_assoc_circuit_judge_div_9,65.80020707181627,Div. IX associate circuit judge
+2022,pct_assoc_circuit_judge_div_10,65.31703950051768,Div. X associate circuit judge
+2022,pct_prosecuting_attorney_boone,65.17742289712295,Prosecuting attorney
+2022,pct_assoc_circuit_judge_div_11,65.17585417124212,Div. XI associate circuit judge
+2020,pct_president_vp,99.44357938521512,President and Vice President
+2020,pct_governor,98.78367489165232,Governor
+2020,pct_state_senator,97.41129576789876,State senator
+2020,pct_lieutenant_gov,96.92488620772264,Lieutenant governor
+2020,pct_us_representative,96.75610340396804,US representative
+2020,pct_secretary_state,96.62543284622254,Secretary of state
+2020,pct_attorney_general,95.9731689788096,Attorney general
+2020,pct_state_treasurer,95.5833351482022,State treasurer
+2020,pct_associate_commissioner,94.96160758046072,Associate commissioner
+2020,pct_circuit_judge_div_4,94.60981321134892,Div. IV circuit judge
+2020,pct_const_amend_3,94.55648234858548,Amendment 3
+2020,pct_sheriff,93.50324021129444,Sheriff
+2020,pct_const_amend_1,92.72382777620489,Amendment 1
+2020,pct_state_representative,88.39058177778746,State representative
+2020,pct_scomo_breckenridge,80.15440904240259,Judge Patricia Breckenridge*
+2020,pct_mo_appeals_ct_chapman,78.61242716331753,Judge Thomas Chapman**
+2020,pct_assessor,70.13777705168,Assessor
+2020,pct_county_treasurer,69.83499428198007,County treasurer
+2020,pct_public_admin,69.4374557534172,Public administrator
+2018,pct_us_senator,99.330242143225135,US senator
+2018,pct_us_representative,98.1360387851887,US representative
+2018,pct_const_amend_2,97.818993645887,Amendment 2
+2018,pct_state_auditor,97.35003104400322,State auditor
+2018,pct_mo_prop_b,96.97882402673748,Missouri Proposition B
+2018,pct_const_amend_3,96.334165576824,Amendment 3
+2018,pct_mo_prop_c,95.82689335394129,Missouri Proposition C
+2018,pct_mo_prop_d,95.23639678199184,Missouri Proposition D
+2018,pct_county_clerk_boone,94.73120978716096,County clerk
+2018,pct_circuit_judge_div_1,94.5938090393838,Div. I circuit judge
+2018,pct_presiding_commissioner_boone,94.2608764582315,Presiding commissioner
+2018,pct_const_amend_1,94.01973605992151,Amendment 1
+2018,pct_recorder_deeds_boone,93.60425942318108,Recorder of deeds
+2018,pct_state_representative,93.50666508131532,State representative
+2018,pct_assoc_circuit_judge_div_11,93.22904968886658,Div. XI associate circuit judge
+2018,pct_const_amend_4,86.71712968467219,Amendment 4
+2018,pct_scomo_powell,72.90849284666905,Judge Wesley Brent Powell*
+2018,pct_mo_appeals_ct_ardini,71.16037573819872,"Judge Edward Ardini, Jr.**"
+2018,pct_scomo_russell,70.30608066156752,Judge Mary Rhodes Russell*
+2018,pct_prosecuting_attorney_boone,65.04736362315202,Prosecuting attorney
+2018,pct_assoc_circuit_judge_div_5,64.83465669630472,Div. V associate circuit judge
+2018,pct_clerk_ct_court_boone,64.27052093379662,Clerk of the circuit court
+2018,pct_assoc_circuit_judge_div_9,63.89266887740947,Div. IX associate circuit judge
+2018,pct_assoc_circuit_judge_div_10,63.792260638649246,Div. X associate circuit judge
+2018,pct_county_auditor_boone,63.72620258683331,County auditor
+2018,pct_collector_revenue_boone,63.570305584547704,Collector of revenue
+2018,pct_circuit_judge_div_3,59.110065925935714,Div. III circuit judge
+2016,pct_president_vp,98.13438102856068,President and Vice President
+2016,pct_us_senator,97.69444313743942,US senator
+2016,pct_governor,97.185103279537,Governor
+2016,pct_const_amend_3,96.28287771138191,Amendment 3
+2016,pct_const_amend_1,94.98306121488731,Amendment 1
+2016,pct_state_senator,94.87360459234688,State senator
+2016,pct_lieutenant_gov,94.46901613889804,Lieutenant governor
+2016,pct_secretary_state,94.29962828777114,Secretary of state
+2016,pct_attorney_general,93.92438714534418,Attorney general
+2016,pct_const_amend_6,93.8196960429116,Amendment 6
+2016,pct_mo_prop_a,93.76676233943444,Missouri Proposition A
+2016,pct_state_treasurer,93.76558603491272,State treasurer
+2016,pct_us_representative,93.42328141909375,US representative
+2016,pct_const_amend_2,92.8610078577142,Amendment 2
+2016,pct_const_amend_4,90.6166188302828,Amendment 4
+2016,pct_associate_commissioner,89.71930732671403,Associate commissioner
+2016,pct_state_representative,86.43940195974639,State representative
+2016,pct_scomo_teitelman,75.32936526608009,Judge Richard Teitelman*
+2016,pct_sheriff,66.72038962872335,Sheriff
+2016,pct_assessor,66.14982824337679,Assessor
+2016,pct_circuit_judge_div_2,65.92160368923815,Div. II circuit judge
+2016,pct_public_admin,63.88875817608583,Public administrator
+2016,pct_county_treasurer_boone,63.88522893040327,County treasurer
+2014,pct_const_amend_3,98.42457566339948,Amendment 3
+2014,pct_const_amend_2,97.01171408080324,Amendment 2
+2014,pct_us_representative,96.24229095950662,US representative
+2014,pct_const_amend_6,96.2299784843414,Amendment 6
+2014,pct_const_amend_10,94.568491513268,Amendment 10
+2014,pct_recorder_deeds_boone,93.87759980874972,Recorder of deeds
+2014,pct_assoc_circuit_judge_div_5,93.63853693521396,Div. V associate circuit judge
+2014,pct_collector_revenue_boone,92.77312933301458,Collector of revenue
+2014,pct_presiding_commissioner_boone,92.61295720774564,Presiding commissioner
+2014,pct_state_auditor,84.8147262730098,State auditor
+2014,pct_state_representative,80.033468802295,State representative
+2014,pct_scomo_denvir,72.46473822615347,Judge Laura Denvir Stith*
+2014,pct_scomo_campbell_wilson,71.21443939756156,Judge Paul Campbell Wilson*
+2014,pct_mo_appeals_ct_white_hardwick,71.19770499641406,Judge Lisa White Hardwick**
+2014,pct_mo_appeals_ct_rex_gabbert,70.00717188620607,Judge Anthony Rex Gabbert**
+2014,pct_county_clerk_boone,67.44441788190294,County clerk
+2014,pct_circuit_judge_div_4,65.99569686827635,Div. IV circuit judge
+2014,pct_prosecuting_attorney_boone,62.237628496294526,Prosecuting attorney
+2014,pct_clerk_ct_court_boone,61.7284245756634,Clerk of the circuit court
+2014,pct_assoc_circuit_judge_div_10,61.5825962228066,Div. X associate circuit judge
+2014,pct_county_auditor_boone,61.36504900788908,County auditor
+2014,pct_assoc_circuit_judge_div_9,60.57614152522113,Div. IX associate circuit judge
+2014,pct_assoc_circuit_judge_div_11,59.55295242648817,Div. XI associate circuit judge
+2012,pct_president_vp,99.41170580283382,President and Vice President
+2012,pct_us_senator,97.60676913833676,US senator
+2012,pct_governor,97.20527627804432,Governor
+2012,pct_mo_prop_b,96.45742775181952,Missouri Proposition B
+2012,pct_lieutenant_gov,94.01971714539827,Lieutenant governor
+2012,pct_attorney_general,93.09273572260707,Attorney general
+2012,pct_secretary_state,92.97122599556552,Secretary of state
+2012,pct_state_senator,92.6716524484197,State senator
+2012,pct_us_representative,92.28458418865468,US representative
+2012,pct_state_treasurer,92.07681419033185,State treasurer
+2012,pct_boone_prop_1,90.57712302854924,Boone County Proposition 1
+2012,pct_const_amend_3,88.33631888160944,Amendment 3
+2012,pct_public_admin,87.27748756686334,Public administrator
+2012,pct_associate_commissioner,87.2010723188896,Associate commissioner
+2012,pct_mo_prop_e,86.84813789475002,Missouri Proposition E
+2012,pct_mo_prop_a,84.36032018439414,Missouri Proposition A
+2012,pct_state_representative,84.00541170280732,State representative
+2012,pct_scomo_draper,69.76161545303086,Judge George Draper*
+2012,pct_mo_appeals_ct_lynette_martin,67.54732108183948,Judge Cynthia Lynette Martin**
+2012,pct_sheriff,67.30680095706967,Sheriff
+2012,pct_circuit_judge_div_1,67.06001728738397,Div. I circuit judge
+2012,pct_mo_appeals_ct_newton,66.50381449885377,Judge Thomas Newton**
+2012,pct_assessor,66.17936287221116,Assessor
+2012,pct_mo_appeals_ct_witt,65.55426108960627,Judge Gary Witt**
+2012,pct_county_treasurer_boone,64.3090683603292,County treasurer
+2012,pct_assoc_circuit_judge_div_9,63.74033848196726,Div. IX associate circuit judge
+2012,pct_presiding_commissioner_boone,63.17536673055483,Presiding commissioner
+2012,pct_circuit_judge_div_3,62.78702694577023,Div. III circuit judge
+2010,pct_us_senator,98.75050382910116,US senator
+2010,pct_mo_prop_b,97.88635054712996,Missouri Proposition B
+2010,pct_state_auditor,97.51391821846804,State auditor
+2010,pct_const_amend_3,96.16049145709349,Amendment 3
+2010,pct_presiding_commissioner_boone,94.88548006220364,Presiding commissioner
+2010,pct_const_amend_2,94.85889806104818,Amendment 2
+2010,pct_mo_prop_a,93.57074294490305,Missouri Proposition A
+2010,pct_const_amend_1,90.62967940103668,Amendment 1
+2010,pct_state_representative,88.28882446675755,State representative
+2010,pct_us_representative,87.2900712078463,US representative
+2010,pct_scomo_fischer,75.02783643693607,Judge Zel Fischer*
+2010,pct_mo_appeals_ct_ahuja,73.61913721274023,Judge Alok Ahuja**
+2010,pct_mo_appeals_ct_pfeiffer,73.5269837003475,Judge Mark Pfeiffer**
+2010,pct_mo_appeals_ct_howard,73.52122410582295,Judge Victor Howard**
+2010,pct_mo_appeals_ct_edward_welsh,73.21980532570507,Judge James Edward Welsh**
+2010,pct_mo_appeals_ct_mitchell,73.20060667728991,Judge Karen King Mitchell**
+2010,pct_county_clerk_boone,67.46405053084263,County clerk
+2010,pct_circuit_judge_div_2,65.79184825388293,Div. II circuit judge
+2010,pct_collector_revenue_boone,64.30779273139171,Collector of revenue
+2010,pct_prosecuting_attorney_boone,63.49377003858928,Prosecuting attorney
+2010,pct_assoc_circuit_judge_div_5,63.42657476913625,Div. V associate circuit judge
+2010,pct_recorder_deeds_boone,63.29602395991322,Recorder of deeds
+2010,pct_clerk_ct_court_boone,62.85637491120625,Clerk of the circuit court
+2010,pct_county_auditor_boone,62.39752721408413,County auditor
+2010,pct_assoc_circuit_judge_div_9,62.207460594774126,Div. IX associate circuit judge
+2010,pct_assoc_circuit_judge_div_10,62.04043235356231,Div. X associate circuit judge
+2010,pct_county_treasurer_boone,61.27248641695625,County treasurer
+2010,pct_assoc_circuit_judge_div_11,60.98450669072897,Div. XI associate circuit judge
+2008,pct_president_vp,99.54260446399326,President and Vice President
+2008,pct_governor,97.88732394366195,Governor
+2008,pct_us_representative,96.28000561508588,US representative
+2008,pct_secretary_state,95.45528987880772,Secretary of state
+2008,pct_const_amend_1,95.37457301951244,Amendment 1
+2008,pct_mo_prop_a,94.93706424594076,Missouri Proposition A
+2008,pct_lieutenant_gov,94.59664966543448,Lieutenant governor
+2008,pct_state_senator,94.471480043049,State senator
+2008,pct_attorney_general,92.70038837677228,Attorney general
+2008,pct_mo_prop_b,92.43601141734126,Missouri Proposition B
+2008,pct_state_treasurer,92.35997379626596,State treasurer
+2008,pct_mo_prop_c,91.90842730803423,Missouri Proposition C
+2008,pct_public_admin,89.83435496701136,Public administrator
+2008,pct_state_representative,87.54620747742267,State representative
+2008,pct_const_amend_4,85.54466332881007,Amendment 4
+2008,pct_scomo_breckenridge,81.4760656965046,Judge Patricia Breckenridge*
+2008,pct_sheriff,75.39305601048149,Sheriff
+2008,pct_associate_commissioner,74.94150952224977,Associate commissioner
+2008,pct_county_treasurer_boone,74.17528426372186,County treasurer
+2008,pct_assessor,73.87464320808573,Assessor
+2008,pct_circuit_judge_div_4,69.75223433625005,Div. IV circuit judge
+2006,pct_us_senator,99.09755049419854,US senator
+2006,pct_const_amend_2,98.95143962183069,Amendment 2
+2006,pct_const_amend_3,98.82767511817792,Amendment 3
+2006,pct_mo_prop_b,98.52170176192524,Missouri Proposition B
+2006,pct_us_representative,98.2672969488612,US representative
+2006,pct_const_amend_7,96.28018908465836,Amendment 7
+2006,pct_state_auditor,96.07563386334336,State auditor
+2006,pct_const_amend_6,94.88783841856468,Amendment 6
+2006,pct_presiding_commissioner_boone,94.20713364847444,Presiding commissioner
+2006,pct_state_representative,94.1263429308122,State representative
+2006,pct_assoc_circuit_judge_div_10,93.09497206703912,Div. X associate circuit judge
+2006,pct_assoc_circuit_judge_div_11,92.68586162440911,Div. XI associate circuit judge
+2006,pct_scomo_limbaugh_jr,83.00128921357971,"Judge Stephen Limbaugh, Jr.*"
+2006,pct_scomo_russell,81.45251396648045,Judge Mary Rhodes Russell*
+2006,pct_scomo_price,81.12075633863343,"Judge William Ray Price, Jr.*"
+2006,pct_county_clerk_boone,81.10872367855607,County clerk
+2006,pct_mo_appeals_ct_ellis,78.96175333046841,Judge Joseph Ellis**
+2006,pct_mo_appeals_ct_smart_jr,78.49763644177052,"Judge James Smart, Jr.**"
+2006,pct_mo_appeals_ct_lowenstein,78.46497636441771,Judge Harold Lowenstein**
+2006,pct_circuit_judge_div_1,78.1813493768801,Div. I circuit judge
+2006,pct_collector_revenue_boone,78.08508809626129,Collector of revenue
+2006,pct_recorder_deeds_boone,77.55221314997851,Recorder of deeds
+2006,pct_clerk_ct_court_boone,77.1259131929523,Clerk of the circuit court
+2006,pct_prosecuting_attorney_boone,76.75118177911475,Prosecuting attorney
+2006,pct_county_auditor_boone,76.3472281908036,County auditor
+2006,pct_assoc_circuit_judge_div_5,76.04469273743017,Div. V associate circuit judge
+2006,pct_assoc_circuit_judge_div_9,75.14568113450795,Div. IX associate circuit judge
+2006,pct_circuit_judge_div_3,74.86721100128922,Div. III circuit judge
+2006,pct_circuit_judge_div_4,71.55651052857756,Div. IV circuit judge
